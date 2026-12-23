@@ -996,7 +996,7 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
   if (!fence) return false;
   const lDelim = LEFT_DELIM[fence];
   const rDelim = RIGHT_DELIM[fence];
-  // A plain delimiter atom holds its character, e.g. `]` for `\\rbrack`
+  // A plain delimiter atom holds its character: `]`, even when written `\rbrack`
   const plainOpen = LEFT_DELIM[key] ?? key;
   const plainClose = RIGHT_DELIM[key] ?? key;
 

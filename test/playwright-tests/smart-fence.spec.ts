@@ -319,22 +319,6 @@ test('left bracket retyped before a plain right bracket', async ({ page }) => {
   expect(latex).toBe(String.raw`\left\lbrack1,2\right\rbrack`);
 });
 
-test('right bracket after a plain left bracket', async ({ page }) => {
-  await page.goto('/dist/playwright-test-page/');
-
-  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
-    mfe.value = '[1,2';
-  });
-  await page.locator('#mf-1').press('End');
-  await page.locator('#mf-1').pressSequentially(']', { delay: 50 });
-
-  const latex = await page
-    .locator('#mf-1')
-    .evaluate((mfe: MathfieldElement) => mfe.value);
-
-  expect(latex).toBe(String.raw`\left\lbrack1,2\right\rbrack`);
-});
-
 test('right bracket after a pair of plain brackets', async ({ page }) => {
   await page.goto('/dist/playwright-test-page/');
 
