@@ -1072,9 +1072,18 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
     // Is there a matching right delim as a right sibling?
     //
     if (!(parent instanceof LeftRightAtom)) {
-      let sibling = atom;
+      // Skip the plain pairs on the way: any of `([{` with any of `)]}`, as in
+      // `[0,1)`. Others don't count: the `\rangle` of `|x\rangle` has no opener.
+      // A plain atom's value is its character (`]`, not `\rbrack`), hence `key`
+      let sibling = atom.rightSibling; // `atom` is left of the caret
+      let depth = 0;
       while (sibling) {
-        if (sibling.type === 'mclose' && sibling.value === rDelim) break;
+        const { type, value } = sibling;
+        const isOpen = type === 'mopen' && '([{'.includes(value);
+        const isClose = type === 'mclose' && ')]}'.includes(value);
+        if (isOpen) depth += 1;
+        else if (isClose && depth > 0) depth -= 1;
+        else if (isClose && value === RIGHT_DELIM[key]) break;
         sibling = sibling.rightSibling;
       }
 
@@ -1263,10 +1272,17 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
     // Note that `targetLeftDelim` may not match `fence`. That's OK.
 
     // Check if there's a stand-alone sibling atom matching...
+    // Skip the plain pairs on the way and compare characters, as in 2.2
     let sibling = atom;
+    let depth = 0;
     while (sibling) {
-      // There is a left sibling that matches: make a leftright
-      if (sibling.type === 'mopen' && sibling.value === lDelim) {
+      const { type, value } = sibling;
+      const isOpen = type === 'mopen' && '([{'.includes(value);
+      const isClose = type === 'mclose' && ')]}'.includes(value);
+      if (isClose) depth += 1;
+      else if (isOpen && depth > 0) depth -= 1;
+      else if (isOpen && value === LEFT_DELIM[key]) {
+        // There is a left sibling that matches: make a leftright
         model.mathfield.snapshot();
         const insertAfter = sibling.leftSibling!;
         let body = model.extractAtoms([
