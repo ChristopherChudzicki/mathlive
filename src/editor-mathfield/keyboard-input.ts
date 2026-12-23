@@ -972,6 +972,14 @@ export function getSelectionStyle(model: _Model): Readonly<Style> {
   return model.at(first + 1)?.style ?? {};
 }
 
+/** The digits and decimal separators that end at `atom`, e.g. `1.23` */
+function numberEndingAt(atom: Atom | undefined): string {
+  let result = '';
+  for (; atom?.isDigit(); atom = atom.leftSibling)
+    result = atom.asDigit() + result;
+  return result;
+}
+
 /**
  * Insert a smart fence '(', '{', '[', etc...
  * If not handled (because `key` was not a fence), return false.
@@ -1178,46 +1186,6 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
     // 2.6 Inserting an open delim, with no body
     //
     if (!(parent instanceof LeftRightAtom && parent.leftDelim === '|')) {
-      // Are we inserting a repeating decimal indicator, i.e. `1.23(456)`
-      // If so, we don't want a left-right, so that the spacing is correct
-      // when using a comma as a decimal separator, i.e. `1,23(456)`
-      if (fence === '(') {
-        // Check if the left siblings follow the pattern of a decimal separator
-        // followed by zero or more digits
-        let i = model.position - 1;
-        let hasDecimalPoint = false;
-        while (i >= 0) {
-          const atom = model.at(i);
-          if (atom.type === 'first') break;
-
-          if (atom.type === 'mord' && atom.value && /^[\d]$/.test(atom.value)) {
-            // Got a digit, keep looking
-            i -= 1;
-            continue;
-          }
-          if (
-            atom.type === 'group' &&
-            atom.body?.length === 2 &&
-            atom.body![0].type === 'first' &&
-            atom.body![1].value === ','
-          ) {
-            hasDecimalPoint = true;
-            break;
-          }
-          if (
-            atom.type === 'mord' &&
-            (atom.value === ',' || atom.value === '.')
-          ) {
-            hasDecimalPoint = true;
-            break;
-          }
-
-          break;
-        }
-
-        if (hasDecimalPoint) return false;
-      }
-
       // We have a valid open fence as input
       model.mathfield.snapshot();
       ModeEditor.insert(model, `\\left${fence}\\right?`, {
@@ -1240,32 +1208,46 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
   // 3. Is it a close fence?
   //
   if (lDelim) {
-    // If we have a ), check if we might be in a repeating decimal notation
-    // e.g. 1.23(456). If so, skip the smartfence
-    if (fence === ')') {
-      // Check if the left siblings follow the pattern of one or more digits
-      let i = model.position - 1;
-      let hasDigits = false;
-      while (i >= 0) {
-        const atom = model.at(i);
-        if (atom.type === 'first') break;
+    // `1.23(456)` is a repeating decimal: use plain parentheses, since a
+    // `leftright` adds a space after a comma decimal separator (#2384)
+    const digits = numberEndingAt(atom);
+    if (fence === ')' && /^\d+$/.test(digits)) {
+      const open = model.at(model.position - digits.length);
+      const isDecimal = (x: Atom) => /[.,]\d*$/.test(numberEndingAt(x));
 
-        if (atom.type === 'mord' && atom.value && /^[\d]$/.test(atom.value)) {
-          // Got a digit, keep looking
-          hasDigits = true;
-          i -= 1;
-          continue;
-        }
-
-        break;
-      }
-
+      // The `(` is already a plain parenthesis, e.g. after deleting the `)`
       if (
-        hasDigits &&
-        model.at(i).type === 'mopen' &&
-        model.at(i).value === '('
+        open.type === 'mopen' &&
+        open.value === '(' &&
+        isDecimal(open.leftSibling)
       )
         return false;
+
+      // The `(` is a pending smart fence: replace it with plain parentheses
+      if (
+        open.type === 'first' &&
+        parent instanceof LeftRightAtom &&
+        parent.leftDelim === '(' &&
+        (parent.rightDelim === '?' || parent.rightDelim === '.') &&
+        isDecimal(parent.leftSibling)
+      ) {
+        model.mathfield.snapshot();
+        const body = model.extractAtoms([
+          model.offsetOf(open),
+          model.offsetOf(atom.lastSibling),
+        ]);
+        const close = new Atom({ type: 'mclose', value: ')', style });
+        body.splice(body.indexOf(atom) + 1, 0, close);
+        parent.parent!.addChildrenAfter(
+          [new Atom({ type: 'mopen', value: '(', style }), ...body],
+          parent
+        );
+        parent.parent!.removeChild(parent);
+        model.position = model.offsetOf(close);
+        model.contentDidChange({ data: fence, inputType: 'insertText' });
+        model.mathfield.snapshot('insert-fence');
+        return true;
+      }
     }
 
     // We found a target open fence matching this delim.

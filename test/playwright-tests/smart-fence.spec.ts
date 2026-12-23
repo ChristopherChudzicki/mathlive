@@ -389,3 +389,130 @@ test('left parenthesis right after a plain right parenthesis', async ({
 
   expect(latex).toBe(String.raw`(a)\left(+b\right)`);
 });
+
+// #2384
+test('repeating decimal uses plain parentheses', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').pressSequentially('1.23(456)', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe('1.23(456)');
+});
+
+// #2384
+test('repeating decimal right after a comma decimal separator', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+  await page.evaluate(() => {
+    MathfieldElement.decimalSeparator = ',';
+  });
+
+  await page.locator('#mf-1').pressSequentially('0,(3)', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe('0{,}(3)');
+});
+
+test('repeating decimal before existing content', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').pressSequentially('x+y', { delay: 50 });
+  for (let i = 0; i < 3; i++) await page.locator('#mf-1').press('ArrowLeft');
+  await page.locator('#mf-1').pressSequentially('1.23(456)', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe('1.23(456)x+y');
+});
+
+test('re-adding the right parenthesis of a repeating decimal', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').pressSequentially('1.23(456)', { delay: 50 });
+  await page.locator('#mf-1').press('Backspace');
+  await page.locator('#mf-1').pressSequentially(')', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe('1.23(456)');
+});
+
+test('parenthesis after a decimal number is a smart fence', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').pressSequentially('0.5(1/2)+1', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`0.5\left(\frac12\right)+1`);
+});
+
+test('digits then a symbol in parentheses after a decimal number', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').pressSequentially('0.5(12x)', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`0.5\left(12x\right)`);
+});
+
+test('digits in parentheses after an integer', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').pressSequentially('2(34)', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`2\left(34\right)`);
+});
+
+test('decimal number in parentheses after a decimal number', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').pressSequentially('1.2(3.4)', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`1.2\left(3.4\right)`);
+});
+
+test('repeating decimal inside parentheses', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').pressSequentially('(0.5(3)+1)', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left(0.5(3)+1\right)`);
+});
