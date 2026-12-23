@@ -15,14 +15,6 @@ disappear if they all do.
 This is a goal, not a law. If a needed change cannot be made that way, revisit
 the goal rather than bend the change.
 
-## Carried changes
-
-| Change                                                                                                                                                   | Branch                                                               | Pull request here | Upstream         |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------- | ---------------- |
-| A typed delimiter pairs with the right plain one: a matched pair of plain parentheses on the way is skipped, and a plain bracket or brace is recognized  | `fix/smartfence-skip-plain-pairs`                                    | 1                 | not proposed yet |
-| A `(` typed after a decimal number is a smart fence; a repeating decimal such as `1.23(456)` still gets plain parentheses, decided when its `)` is typed | `fix/smartfence-repeating-decimal-on-close`, on top of the fix above | 2                 | not proposed yet |
-| `MathfieldElement.repeatingDecimalParentheses`: set to `false` to turn the repeating decimal notation off, so `0.5(3)` is fenced like `0.5(x)`           | `feat/repeating-decimal-option`, on top of the fix above             | 3                 | not proposed yet |
-
 Pull requests to upstream are written and posted by the fork's owner.
 
 ## History, branches and versions
@@ -30,7 +22,9 @@ Pull requests to upstream are written and posted by the fork's owner.
 `math3d` is an upstream release commit with a linear series of commits on top,
 and no merge commits. `git log <upstream release>..math3d` is the whole
 difference: what exists only here (this file, the CI branch filter, the package
-name and version), and one commit per carried change.
+name and version), and one commit per carried change. GitHub shows the same list
+in its
+[comparison with upstream](https://github.com/arnog/mathlive/compare/master...ChristopherChudzicki:mathlive:math3d).
 
 - **One pull request, one commit.** Pull requests into `math3d` are
   squash-merged. A carried change is one commit, and that commit, cherry-picked
