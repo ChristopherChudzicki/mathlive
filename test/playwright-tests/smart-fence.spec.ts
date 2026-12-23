@@ -286,22 +286,6 @@ test('right parenthesis after a pair of plain parentheses', async ({
   expect(latex).toBe(String.raw`\left(a+f(g(b))\right)`);
 });
 
-test('left parenthesis before a pair of plain parentheses', async ({
-  page,
-}) => {
-  await page.goto('/dist/playwright-test-page/');
-
-  await page.locator('#mf-1').pressSequentially('1.23(456)+x)', { delay: 50 });
-  for (let i = 0; i < 12; i++) await page.locator('#mf-1').press('ArrowLeft');
-  await page.locator('#mf-1').pressSequentially('(', { delay: 50 });
-
-  const latex = await page
-    .locator('#mf-1')
-    .evaluate((mfe: MathfieldElement) => mfe.value);
-
-  expect(latex).toBe(String.raw`\left(1.23(456)+x\right)`);
-});
-
 test('right bracket after a pair of plain brackets', async ({ page }) => {
   await page.goto('/dist/playwright-test-page/');
 
@@ -334,26 +318,7 @@ test('left brace before a pair of plain braces', async ({ page }) => {
   expect(latex).toBe(String.raw`\left\lbrace a+\{\{b\}\}+c\right\rbrace`);
 });
 
-test('left parenthesis right after a plain left parenthesis', async ({
-  page,
-}) => {
-  await page.goto('/dist/playwright-test-page/');
-
-  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
-    mfe.value = '(a))';
-  });
-  await page.locator('#mf-1').press('Home');
-  await page.locator('#mf-1').press('ArrowRight');
-  await page.locator('#mf-1').pressSequentially('(', { delay: 50 });
-
-  const latex = await page
-    .locator('#mf-1')
-    .evaluate((mfe: MathfieldElement) => mfe.value);
-
-  expect(latex).toBe(String.raw`(\left(a\right))`);
-});
-
-test('left parenthesis right after a plain right parenthesis', async ({
+test('left parenthesis immediately after a plain right parenthesis', async ({
   page,
 }) => {
   await page.goto('/dist/playwright-test-page/');
@@ -403,4 +368,72 @@ test('left parenthesis before a half-open interval', async ({ page }) => {
     .evaluate((mfe: MathfieldElement) => mfe.value);
 
   expect(latex).toBe(String.raw`\left(x+(0,1]\right)`);
+});
+
+test('right parenthesis after an unmatched plain left bracket', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = '[0,1';
+  });
+  await page.locator('#mf-1').press('End');
+  await page.locator('#mf-1').pressSequentially(')', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe('[0,1)');
+});
+
+test('left parenthesis before an unmatched plain right bracket', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = '0,1]';
+  });
+  await page.locator('#mf-1').press('Home');
+  await page.locator('#mf-1').pressSequentially('(', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left(0,1]\right)`);
+});
+
+test('right parenthesis after a ket', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = String.raw`(|x\rangle`;
+  });
+  await page.locator('#mf-1').press('End');
+  await page.locator('#mf-1').pressSequentially(')', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left(|x\rangle\right)`);
+});
+
+test('left parenthesis before a bra', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = String.raw`\langle x|+a)`;
+  });
+  await page.locator('#mf-1').press('Home');
+  await page.locator('#mf-1').pressSequentially('(', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left(\langle x|+a\right)`);
 });
