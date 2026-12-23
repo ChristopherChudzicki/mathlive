@@ -1071,34 +1071,41 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
     //
     // Is there a matching right delim as a right sibling?
     //
-    if (!(parent instanceof LeftRightAtom)) {
-      let sibling = atom;
-      while (sibling) {
-        if (sibling.type === 'mclose' && sibling.value === rDelim) break;
-        sibling = sibling.rightSibling;
-      }
+    // Skip the plain pairs on the way: any of `([{` with any of `)]}`, as in
+    // `[0,1)`. Others don't count: the `\rangle` of `|x\rangle` has no opener.
+    // A plain atom's value is its character (`]`, not `\rbrack`), hence `key`
+    let sibling = atom.rightSibling; // `atom` is left of the caret
+    let depth = 0;
+    while (sibling) {
+      const { type, value } = sibling;
+      const isOpen = type === 'mopen' && '([{'.includes(value);
+      const isClose = type === 'mclose' && ')]}'.includes(value);
+      if (isOpen) depth += 1;
+      else if (isClose && depth > 0) depth -= 1;
+      else if (isClose && value === RIGHT_DELIM[key]) break;
+      sibling = sibling.rightSibling;
+    }
 
-      if (sibling) {
-        model.mathfield.snapshot();
-        // We've found a matching sibling
-        let body = model.extractAtoms([
-          model.offsetOf(atom),
-          model.offsetOf(sibling),
-        ]);
-        body.pop();
-        body = body.filter((a) => a.type !== 'first');
-        const newLeftRight = new LeftRightAtom('left...right', body, {
-          leftDelim: fence,
-          rightDelim: rDelim,
-        });
-        parent!.addChildrenAfter([newLeftRight], atom);
+    if (sibling) {
+      model.mathfield.snapshot();
+      // We've found a matching sibling
+      let body = model.extractAtoms([
+        model.offsetOf(atom),
+        model.offsetOf(sibling),
+      ]);
+      body.pop();
+      body = body.filter((a) => a.type !== 'first');
+      const newLeftRight = new LeftRightAtom('left...right', body, {
+        leftDelim: fence,
+        rightDelim: rDelim,
+      });
+      parent!.addChildrenAfter([newLeftRight], atom);
 
-        // Position cursor inside the new leftright, after the left delimiter
-        model.position = model.offsetOf(newLeftRight.firstChild);
-        model.contentDidChange({ data: fence, inputType: 'insertText' });
-        model.mathfield.snapshot('insert-fence');
-        return true;
-      }
+      // Position cursor inside the new leftright, after the left delimiter
+      model.position = model.offsetOf(newLeftRight.firstChild);
+      model.contentDidChange({ data: fence, inputType: 'insertText' });
+      model.mathfield.snapshot('insert-fence');
+      return true;
     }
 
     // If we have a `leftright` sibling to our right
@@ -1172,10 +1179,13 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
     const closesBar =
       fence === '|' &&
       findOpenFenceAbove(atom, fence)?.leftright.leftDelim === '|';
-    if (
-      !closesBar &&
-      !(parent instanceof LeftRightAtom && parent.leftDelim === '|')
-    ) {
+    // Directly inside `\left|...`, a `|` never opens a new fence, or `|x|`
+    // would nest a second pair: 3. decides whether it closes this one
+    const insideBars =
+      fence === '|' &&
+      parent instanceof LeftRightAtom &&
+      parent.leftDelim === '|';
+    if (!closesBar && !insideBars) {
       // Are we inserting a repeating decimal indicator, i.e. `1.23(456)`
       // If so, we don't want a left-right, so that the spacing is correct
       // when using a comma as a decimal separator, i.e. `1,23(456)`
@@ -1272,18 +1282,27 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
     // Note that `targetLeftDelim` may not match `fence`. That's OK.
 
     // Check if there's a stand-alone sibling atom matching...
+    // Skip the plain pairs on the way and compare characters, as in 2.2
     let sibling = atom;
+    let depth = 0;
     while (sibling) {
-      // There is a left sibling that matches: make a leftright
-      if (sibling.type === 'mopen' && sibling.value === lDelim) {
+      const { type, value } = sibling;
+      const isOpen = type === 'mopen' && '([{'.includes(value);
+      const isClose = type === 'mclose' && ')]}'.includes(value);
+      if (isClose) depth += 1;
+      else if (isOpen && depth > 0) depth -= 1;
+      else if (isOpen && value === LEFT_DELIM[key]) {
+        // There is a left sibling that matches: make a leftright
         model.mathfield.snapshot();
         const insertAfter = sibling.leftSibling!;
         let body = model.extractAtoms([
           model.offsetOf(sibling.leftSibling),
           model.offsetOf(atom),
         ]);
-        // Remove the first element (which is a 'first' atom)
-        [, ...body] = body;
+        // Drop the plain delimiter, and the `first` atom that precedes it in a
+        // range from the start of the field: dropping one element would keep
+        // the delimiter there, inside the new fence
+        body = body.slice(body.indexOf(sibling) + 1);
         const result = new LeftRightAtom('left...right', body, {
           leftDelim: lDelim,
           rightDelim: fence,

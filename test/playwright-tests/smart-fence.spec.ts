@@ -444,3 +444,246 @@ test('closing a fence in a denominator is one undo step', async ({ page }) => {
   expect(after).toBe(String.raw`\left\lbrack1,\frac23\right\rbrack`);
   expect(await press(page, ['Control+z'])).toBe(before);
 });
+
+test('right parenthesis after a pair of plain parentheses', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = '(a+f(g(b))';
+  });
+  await page.locator('#mf-1').press('End');
+  await page.locator('#mf-1').pressSequentially(')', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left(a+f(g(b))\right)`);
+});
+
+test('right bracket after a pair of plain brackets', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = '[a+[b]';
+  });
+  await page.locator('#mf-1').press('End');
+  await page.locator('#mf-1').pressSequentially(']', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left\lbrack a+[b]\right\rbrack`);
+});
+
+test('left brace before a pair of plain braces', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = String.raw`a+\{\{b\}\}+c\}`;
+  });
+  await page.locator('#mf-1').press('Home');
+  await page.locator('#mf-1').pressSequentially('{', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left\lbrace a+\{\{b\}\}+c\right\rbrace`);
+});
+
+test('left parenthesis immediately after a plain right parenthesis', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = '(a)+b';
+  });
+  await page.locator('#mf-1').press('End');
+  await page.locator('#mf-1').press('ArrowLeft');
+  await page.locator('#mf-1').press('ArrowLeft');
+  await page.locator('#mf-1').pressSequentially('(', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`(a)\left(+b\right)`);
+});
+
+test('right parenthesis before the end, after a plain left parenthesis at the start', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = '(1,2+3';
+  });
+  await page.locator('#mf-1').press('End');
+  await page.locator('#mf-1').press('ArrowLeft');
+  await page.locator('#mf-1').press('ArrowLeft');
+  await page.locator('#mf-1').pressSequentially(')', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left(1,2\right)+3`);
+});
+
+test('right parenthesis after a half-open interval', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = '(x+[0,1)';
+  });
+  await page.locator('#mf-1').press('End');
+  await page.locator('#mf-1').pressSequentially(')', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left(x+[0,1)\right)`);
+});
+
+test('left parenthesis before a half-open interval', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = 'x+(0,1])';
+  });
+  await page.locator('#mf-1').press('Home');
+  await page.locator('#mf-1').pressSequentially('(', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left(x+(0,1]\right)`);
+});
+
+test('right parenthesis after an unmatched plain left bracket', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = '[0,1';
+  });
+  await page.locator('#mf-1').press('End');
+  await page.locator('#mf-1').pressSequentially(')', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe('[0,1)');
+});
+
+test('left parenthesis before an unmatched plain right bracket', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = '0,1]';
+  });
+  await page.locator('#mf-1').press('Home');
+  await page.locator('#mf-1').pressSequentially('(', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left(0,1]\right)`);
+});
+
+test('right parenthesis after a ket', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = String.raw`(|x\rangle`;
+  });
+  await page.locator('#mf-1').press('End');
+  await page.locator('#mf-1').pressSequentially(')', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left(|x\rangle\right)`);
+});
+
+test('left parenthesis before a bra', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = String.raw`\langle x|+a)`;
+  });
+  await page.locator('#mf-1').press('Home');
+  await page.locator('#mf-1').pressSequentially('(', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left(\langle x|+a\right)`);
+});
+
+test('left bracket before a plain right bracket, inside parentheses', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = String.raw`\left(1,2]\right)`;
+  });
+  await page.locator('#mf-1').press('Home');
+  await page.locator('#mf-1').press('ArrowRight');
+  await page.locator('#mf-1').pressSequentially('[', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left(\left\lbrack1,2\right\rbrack\right)`);
+});
+
+test('left bracket inside parentheses, with a plain right bracket after them', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = String.raw`\left(1,2\right)+3]`;
+  });
+  await page.locator('#mf-1').press('Home');
+  await page.locator('#mf-1').press('ArrowRight');
+  await page.locator('#mf-1').pressSequentially('[', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left(\left\lbrack1,2\right\rbrack\right)+3]`);
+});
+
+test('left parenthesis inside bars, then a bar', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').press('Shift+Backslash');
+  await page.locator('#mf-1').pressSequentially('(', { delay: 50 });
+  await page.locator('#mf-1').press('Shift+Backslash');
+  await page.locator('#mf-1').pressSequentially('x', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left|\left(\left|x\right|\right)\right|`);
+});
