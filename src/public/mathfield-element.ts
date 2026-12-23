@@ -1032,7 +1032,7 @@ export class MathfieldElement extends HTMLElement implements Mathfield {
    * plain delimiters rather than a smart fence (`\left(...\right)`).
    *
    * Set it to `false` when a parenthesis after a number is always a product,
-   * e.g. `0.5(3)`.
+   * e.g. `0.5(12)`.
    *
    * This only affects typing when `smartFence` is on. Existing content is
    * unchanged.

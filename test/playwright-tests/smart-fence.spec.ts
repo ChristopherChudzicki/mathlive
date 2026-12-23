@@ -460,13 +460,13 @@ test('left parenthesis after a decimal number when repeating decimals are off', 
     MathfieldElement.repeatingDecimalParentheses = false;
   });
 
-  await page.locator('#mf-1').pressSequentially('1.23(456)', { delay: 50 });
+  await page.locator('#mf-1').pressSequentially('0.5(1/2)+1', { delay: 50 });
 
   const latex = await page
     .locator('#mf-1')
     .evaluate((mfe: MathfieldElement) => mfe.value);
 
-  expect(latex).toBe(String.raw`1.23\left(456\right)`);
+  expect(latex).toBe(String.raw`0.5\left(\frac12\right)+1`);
 });
 
 test('right parenthesis after digits and a plain left parenthesis when repeating decimals are off', async ({
