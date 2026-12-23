@@ -1,9 +1,9 @@
 name: Run Tests
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, math3d]
   pull_request:
-    branches: [main, master]
+    branches: [main, master, math3d]
 permissions:
   contents: read
 jobs:
