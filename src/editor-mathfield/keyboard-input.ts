@@ -1073,43 +1073,41 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
     //
     // Is there a matching right delim as a right sibling?
     //
-    if (!(parent instanceof LeftRightAtom)) {
-      // Skip the plain pairs on the way: any of `([{` with any of `)]}`, as in
-      // `[0,1)`. Others don't count: the `\rangle` of `|x\rangle` has no opener.
-      // A plain atom's value is its character (`]`, not `\rbrack`), hence `key`
-      let sibling = atom.rightSibling; // `atom` is left of the caret
-      let depth = 0;
-      while (sibling) {
-        const { type, value } = sibling;
-        const isOpen = type === 'mopen' && '([{'.includes(value);
-        const isClose = type === 'mclose' && ')]}'.includes(value);
-        if (isOpen) depth += 1;
-        else if (isClose && depth > 0) depth -= 1;
-        else if (isClose && value === RIGHT_DELIM[key]) break;
-        sibling = sibling.rightSibling;
-      }
+    // Skip the plain pairs on the way: any of `([{` with any of `)]}`, as in
+    // `[0,1)`. Others don't count: the `\rangle` of `|x\rangle` has no opener.
+    // A plain atom's value is its character (`]`, not `\rbrack`), hence `key`
+    let sibling = atom.rightSibling; // `atom` is left of the caret
+    let depth = 0;
+    while (sibling) {
+      const { type, value } = sibling;
+      const isOpen = type === 'mopen' && '([{'.includes(value);
+      const isClose = type === 'mclose' && ')]}'.includes(value);
+      if (isOpen) depth += 1;
+      else if (isClose && depth > 0) depth -= 1;
+      else if (isClose && value === RIGHT_DELIM[key]) break;
+      sibling = sibling.rightSibling;
+    }
 
-      if (sibling) {
-        model.mathfield.snapshot();
-        // We've found a matching sibling
-        let body = model.extractAtoms([
-          model.offsetOf(atom),
-          model.offsetOf(sibling),
-        ]);
-        body.pop();
-        body = body.filter((a) => a.type !== 'first');
-        const newLeftRight = new LeftRightAtom('left...right', body, {
-          leftDelim: fence,
-          rightDelim: rDelim,
-        });
-        parent!.addChildrenAfter([newLeftRight], atom);
+    if (sibling) {
+      model.mathfield.snapshot();
+      // We've found a matching sibling
+      let body = model.extractAtoms([
+        model.offsetOf(atom),
+        model.offsetOf(sibling),
+      ]);
+      body.pop();
+      body = body.filter((a) => a.type !== 'first');
+      const newLeftRight = new LeftRightAtom('left...right', body, {
+        leftDelim: fence,
+        rightDelim: rDelim,
+      });
+      parent!.addChildrenAfter([newLeftRight], atom);
 
-        // Position cursor inside the new leftright, after the left delimiter
-        model.position = model.offsetOf(newLeftRight.firstChild);
-        model.contentDidChange({ data: fence, inputType: 'insertText' });
-        model.mathfield.snapshot('insert-fence');
-        return true;
-      }
+      // Position cursor inside the new leftright, after the left delimiter
+      model.position = model.offsetOf(newLeftRight.firstChild);
+      model.contentDidChange({ data: fence, inputType: 'insertText' });
+      model.mathfield.snapshot('insert-fence');
+      return true;
     }
 
     // If we have a `leftright` sibling to our right
