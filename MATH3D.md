@@ -25,24 +25,31 @@ the goal rather than bend the change.
 
 Pull requests to upstream are written and posted by the fork's owner.
 
-## Branches and versions
+## History, branches and versions
 
-- `math3d` is the branch releases come from: an upstream release commit, then
-  what exists only here (this file, the package name and repository, the CI
-  branch filter), then one commit per carried change and one per release. Each
-  arrives through its own pull request. `git log <upstream release>..math3d` is
-  the whole difference.
-- A fix branch starts from the upstream release commit, or from the fix it
-  depends on, never from `math3d`, so the same branch can be proposed upstream
-  unchanged. It merges into `math3d` through a pull request in this repository.
+`math3d` is an upstream release commit with a linear series of commits on top,
+and no merge commits. `git log <upstream release>..math3d` is the whole
+difference: what exists only here (this file, the CI branch filter, the package
+name and version), and one commit per carried change.
+
+- **One pull request, one commit.** Pull requests into `math3d` are
+  squash-merged. A carried change is one commit, and that commit, cherry-picked
+  onto upstream's main branch, is what gets proposed upstream. Two fixes that
+  may go upstream separately need two pull requests.
+- **A new upstream release means a rebase.** Rebase `math3d` onto the new
+  release commit and force-push it. Changes upstream has merged drop out, and
+  the version commits fold into one that sets the new version. Run the tests
+  afterwards: a rebase can apply cleanly and still change behaviour.
+- **Tags keep what a rebase rewrites.** Every published version is tagged
+  `v<version>`, so earlier releases stay reachable.
+- A fix branch starts from `math3d`. One stacked on another fix branch needs
+  `git rebase --onto math3d <the branch below>` once the branch below is
+  squash-merged.
 - `gh pr create` in a fork targets the parent repository by default. Always pass
   `--repo <this repository> --base math3d`.
-- Versions are `<upstream version>-math3d.<n>`, tagged `v<version>`. The first
-  is `0.111.4-math3d.1`, on upstream commit `c3f819a5` (the `gitHead` npm
-  records for `mathlive@0.111.4`; upstream has no tag for it).
-- For a new upstream release, rebuild `math3d` on the new release commit and
-  cherry-pick the changes upstream still lacks. Earlier releases stay reachable
-  by tag.
+- Versions are `<upstream version>-math3d.<n>`. The first is `0.111.4-math3d.1`,
+  on upstream commit `c3f819a5` (the `gitHead` npm records for
+  `mathlive@0.111.4`; upstream has no tag for it).
 
 ## Releasing
 
