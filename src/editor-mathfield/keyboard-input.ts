@@ -996,6 +996,8 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
   if (!fence) return false;
   const lDelim = LEFT_DELIM[fence];
   const rDelim = RIGHT_DELIM[fence];
+  const repeatingDecimal =
+    globalThis.MathfieldElement.repeatingDecimalParentheses;
 
   if (!model.selectionIsCollapsed) {
     // There is a selection, wrap it with the fence
@@ -1184,7 +1186,7 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
       // Are we inserting a repeating decimal indicator, i.e. `1.23(456)`
       // If so, we don't want a left-right, so that the spacing is correct
       // when using a comma as a decimal separator, i.e. `1,23(456)`
-      if (fence === '(') {
+      if (fence === '(' && repeatingDecimal) {
         // Check if the left siblings follow the pattern of a decimal separator
         // followed by zero or more digits
         let i = model.position - 1;
@@ -1245,7 +1247,7 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
   if (lDelim) {
     // If we have a ), check if we might be in a repeating decimal notation
     // e.g. 1.23(456). If so, skip the smartfence
-    if (fence === ')') {
+    if (fence === ')' && repeatingDecimal) {
       // Check if the left siblings follow the pattern of one or more digits
       let i = model.position - 1;
       let hasDigits = false;

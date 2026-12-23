@@ -438,6 +438,58 @@ test('left parenthesis before a bra', async ({ page }) => {
   expect(latex).toBe(String.raw`\left(\langle x|+a\right)`);
 });
 
+test('digits in parentheses after a decimal number are a repeating decimal', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').pressSequentially('1.23(456)', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe('1.23(456)');
+});
+
+test('left parenthesis after a decimal number when repeating decimals are off', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+  await page.evaluate(() => {
+    MathfieldElement.repeatingDecimalParentheses = false;
+  });
+
+  await page.locator('#mf-1').pressSequentially('0.5(1/2)+1', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`0.5\left(\frac12\right)+1`);
+});
+
+test('right parenthesis after digits and a plain left parenthesis when repeating decimals are off', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+  await page.evaluate(() => {
+    MathfieldElement.repeatingDecimalParentheses = false;
+  });
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = '1.23(456';
+  });
+  await page.locator('#mf-1').press('End');
+  await page.locator('#mf-1').pressSequentially(')', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`1.23\left(456\right)`);
+});
+
 test('left bracket before a plain right bracket, inside parentheses', async ({
   page,
 }) => {
