@@ -1177,7 +1177,12 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
     //
     // 2.6 Inserting an open delim, with no body
     //
-    if (!(parent instanceof LeftRightAtom && parent.leftDelim === '|')) {
+    // Directly inside `\left|...`, a `|` never opens a new fence: 3. decides
+    // whether it closes this one
+    if (
+      fence !== '|' ||
+      !(parent instanceof LeftRightAtom && parent.leftDelim === '|')
+    ) {
       // Are we inserting a repeating decimal indicator, i.e. `1.23(456)`
       // If so, we don't want a left-right, so that the spacing is correct
       // when using a comma as a decimal separator, i.e. `1,23(456)`

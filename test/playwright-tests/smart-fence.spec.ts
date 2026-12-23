@@ -527,3 +527,31 @@ test('left bracket inside parentheses, with a plain right bracket after them', a
 
   expect(latex).toBe(String.raw`\left(\left\lbrack1,2\right\rbrack\right)+3]`);
 });
+
+test('left parenthesis inside bars', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').press('Shift+Backslash');
+  await page.locator('#mf-1').pressSequentially('(', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left|\left(\right)\right|`);
+});
+
+test('bar inside bars closes them', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').press('Shift+Backslash');
+  await page.locator('#mf-1').pressSequentially('x', { delay: 50 });
+  await page.locator('#mf-1').press('Shift+Backslash');
+  await page.locator('#mf-1').pressSequentially('+1', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left|x\right|+1`);
+});
