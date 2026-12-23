@@ -1072,9 +1072,15 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
     // Is there a matching right delim as a right sibling?
     //
     if (!(parent instanceof LeftRightAtom)) {
+      // Skip the pairs of plain delimiters on the way, e.g. `(b)` in `a(b)c)`
       let sibling = atom;
+      let depth = 0;
       while (sibling) {
-        if (sibling.type === 'mclose' && sibling.value === rDelim) break;
+        if (sibling.type === 'mopen' && sibling.value === fence) depth += 1;
+        if (sibling.type === 'mclose' && sibling.value === rDelim) {
+          if (depth === 0) break;
+          depth -= 1;
+        }
         sibling = sibling.rightSibling;
       }
 
@@ -1263,10 +1269,15 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
     // Note that `targetLeftDelim` may not match `fence`. That's OK.
 
     // Check if there's a stand-alone sibling atom matching...
+    // Skip the pairs of plain delimiters on the way, e.g. `(b)` in `(a(b)c`
     let sibling = atom;
+    let depth = 0;
     while (sibling) {
-      // There is a left sibling that matches: make a leftright
-      if (sibling.type === 'mopen' && sibling.value === lDelim) {
+      const isOpen = sibling.type === 'mopen' && sibling.value === lDelim;
+      if (sibling.type === 'mclose' && sibling.value === fence) depth += 1;
+      else if (isOpen && depth > 0) depth -= 1;
+      else if (isOpen) {
+        // There is a left sibling that matches: make a leftright
         model.mathfield.snapshot();
         const insertAfter = sibling.leftSibling!;
         let body = model.extractAtoms([

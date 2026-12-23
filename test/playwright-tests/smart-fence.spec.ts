@@ -267,3 +267,37 @@ test('right parenthesis before left - caret position', async ({ page }) => {
   // The position index for '1+2*\left(|3+4\right)' where | is cursor
   expect(position).toBe(5);
 });
+
+test('right parenthesis after a pair of plain parentheses', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = '(a+(b)';
+  });
+  await page.locator('#mf-1').press('End');
+  await page.locator('#mf-1').pressSequentially(')', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left(a+(b)\right)`);
+});
+
+test('left parenthesis before a pair of plain parentheses', async ({
+  page,
+}) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').pressSequentially('1.23(456)+x)', { delay: 50 });
+  for (let i = 0; i < 12; i++) await page.locator('#mf-1').press('ArrowLeft');
+  await page.locator('#mf-1').pressSequentially('(', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left(1.23(456)+x\right)`);
+});
