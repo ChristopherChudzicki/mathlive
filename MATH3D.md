@@ -19,7 +19,7 @@ the goal rather than bend the change.
 
 | Change                                                                                                                                                   | Branch                                                               | Pull request here | Upstream         |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------- | ---------------- |
-| A `)` typed after a matched pair of plain parentheses pairs with the unmatched `(` before it, not with that pair's; the same for a typed `(`             | `fix/smartfence-skip-plain-pairs`                                    | 1                 | not proposed yet |
+| A typed delimiter pairs with the right plain one: a matched pair of plain parentheses on the way is skipped, and a plain bracket or brace is recognized  | `fix/smartfence-skip-plain-pairs`                                    | 1                 | not proposed yet |
 | A `(` typed after a decimal number is a smart fence; a repeating decimal such as `1.23(456)` still gets plain parentheses, decided when its `)` is typed | `fix/smartfence-repeating-decimal-on-close`, on top of the fix above | 2                 | not proposed yet |
 | `MathfieldElement.repeatingDecimalParentheses`: set to `false` to turn the repeating decimal notation off, so `0.5(3)` is fenced like `0.5(x)`           | `feat/repeating-decimal-option`, on top of the fix above             | 3                 | not proposed yet |
 
@@ -88,8 +88,5 @@ merge?
 - `x^(0.5(a))+1` leaves the `+1` in the exponent.
 - Backspace inside a function's script removes the whole function.
 - Deleting and retyping one bar of `|x|` gives `\left|x|\right|`.
-- Plain brackets are never taken as a partner: with `[1,2]` set as a value,
-  erasing the `[` and typing it again gives `\left\lbrack1,2]\right\rbrack`.
-  Parentheses are fine.
 - Setting `\sin(f(x))` as a value loses the inner `(` (upstream issue 3141;
   upstream pull request 3145 proposes a fix).
