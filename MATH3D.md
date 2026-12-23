@@ -21,19 +21,20 @@ Pull requests to upstream are written and posted by the fork's owner.
 
 `math3d` is an upstream release commit with a linear series of commits on top,
 and no merge commits. `git log <upstream release>..math3d` is the whole
-difference: what exists only here (this file, the CI branch filter, the package
-name and version), and one commit per carried change. GitHub shows the same list
-in its
+difference: what exists only here (this file, the publish workflow, the CI
+branch filter), and one commit per carried change. GitHub shows the same list in
+its
 [comparison with upstream](https://github.com/arnog/mathlive/compare/master...ChristopherChudzicki:mathlive:math3d).
 
 - **One pull request, one commit.** Pull requests into `math3d` are
   squash-merged. A carried change is one commit, and that commit, cherry-picked
   onto upstream's main branch, is what gets proposed upstream. Two fixes that
   may go upstream separately need two pull requests.
+- **No `CHANGELOG.md` edits.** An entry is written when a change is proposed
+  upstream. This fork's changelog is its commit list.
 - **A new upstream release means a rebase.** Rebase `math3d` onto the new
-  release commit and force-push it. Changes upstream has merged drop out, and
-  the version commits fold into one that sets the new version. Run the tests
-  afterwards: a rebase can apply cleanly and still change behaviour.
+  release commit and force-push it. Changes upstream has merged drop out. Run
+  the tests afterwards: a rebase can apply cleanly and still change behaviour.
 - **Tags keep what a rebase rewrites.** Every published version is tagged
   `v<version>`, so earlier releases stay reachable.
 - A fix branch starts from `math3d`. One stacked on another fix branch needs
@@ -47,26 +48,59 @@ in its
 
 ## Releasing
 
-1. In a pull request into `math3d`, set `version` in `package.json` and
-   `package-lock.json`. Tag the merged commit `v<version>`.
-2. Build and publish:
+On GitHub: Actions, "Publish to npm", "Run workflow", on `math3d`
+(`.github/workflows/publish.yml`). It builds, publishes `dist/` to npm as
+`latest`, and tags the commit `v<version>`.
+
+- **The version is derived.** It is `version` in `package.json`, which stays
+  upstream's, plus `-math3d.<n>`: one more than the highest `n` npm has for that
+  upstream version, or 1.
+- **Nothing is committed for a release.** The workflow sets the package's name,
+  version, description and repository in its own checkout before building.
+- **No token is stored.** npm trusts this repository and workflow file
+  ([trusted publishing](https://docs.npmjs.com/trusted-publishers)).
+- On any other branch, and on a pull request that changes the workflow file, it
+  stops after a dry run.
+- If a job fails after the publish, use "Re-run failed jobs". "Re-run all jobs"
+  would publish the next `n`.
+
+### One-time setup
+
+- Publish the first version by hand, below. The trusted publisher is set on the
+  package's own settings page.
+- On npmjs.com, in the package's settings, add a trusted publisher for GitHub
+  Actions: user `ChristopherChudzicki`, repository `mathlive`, workflow filename
+  `publish.yml`, no environment, and allow `npm publish`. npm drops a new
+  trusted publisher that has not published within 2 days.
+- Make `math3d` the default branch. GitHub offers "Run workflow" only for a
+  workflow file on the default branch.
+
+### By hand
+
+The `build` job in `publish.yml` is the reference. On a clean checkout of
+`math3d`:
 
 ```bash
 npm ci --ignore-scripts
 node scripts/patch-typedoc.mjs      # the root postinstall; without it the docs step of the build fails
+npm pkg set name=@math3d/math-live version=<version> \
+  description="A fork of MathLive, a web component for math input, with fixes that are not in an upstream release yet" \
+  repository.url=git+https://github.com/ChristopherChudzicki/mathlive.git
+npm pkg delete bugs
 bash scripts/build.sh production    # writes dist/, including dist/package.json
-git checkout src/api.md             # the build rewrites this tracked file
-cd dist && npm publish --access public
+(cd dist && npm publish --access public --tag latest)
+git checkout package.json src/api.md
+git tag v<version> && git push <this repository> v<version>
 ```
 
-- `name` and `version` come from the root `package.json`;
-  `scripts/make-publish-package.json.js` copies them into `dist/package.json`.
-  Publish from `dist`, never from the root.
-- `npx check-node-version`, run by the build, downloads a package the first
-  time.
-- A `.ts` file added to the repository root is compiled by the production build
-  and can break it, leaving `dist/` empty without a clear error. Check that
-  `dist/mathlive.min.mjs` exists after a build.
+- Set the fields before building: the build stamps `version` into its output,
+  and `scripts/make-publish-package.json.js` copies the fields into
+  `dist/package.json`. Publish from `dist`, never from the root.
+- `--tag latest` is required: npm refuses to publish a prerelease version
+  without a tag.
+- The build empties `dist/` first, and type-checks every `.ts` file in the
+  repository root except `playwright.config.ts`. A type error in one stops it
+  with `dist/` empty.
 - `npx playwright test` starts `npm run start`, which deletes `dist/` and leaves
   a development build. Build for production again before publishing.
 
