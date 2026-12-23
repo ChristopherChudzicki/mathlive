@@ -996,6 +996,9 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
   if (!fence) return false;
   const lDelim = LEFT_DELIM[fence];
   const rDelim = RIGHT_DELIM[fence];
+  // A plain delimiter atom holds its character, e.g. `]` for `\\rbrack`
+  const plainOpen = LEFT_DELIM[key] ?? key;
+  const plainClose = RIGHT_DELIM[key] ?? key;
 
   if (!model.selectionIsCollapsed) {
     // There is a selection, wrap it with the fence
@@ -1076,8 +1079,8 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
       let sibling = atom;
       let depth = 0;
       while (sibling) {
-        if (sibling.type === 'mopen' && sibling.value === fence) depth += 1;
-        if (sibling.type === 'mclose' && sibling.value === rDelim) {
+        if (sibling.type === 'mopen' && sibling.value === plainOpen) depth += 1;
+        if (sibling.type === 'mclose' && sibling.value === plainClose) {
           if (depth === 0) break;
           depth -= 1;
         }
@@ -1273,8 +1276,8 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
     let sibling = atom;
     let depth = 0;
     while (sibling) {
-      const isOpen = sibling.type === 'mopen' && sibling.value === lDelim;
-      if (sibling.type === 'mclose' && sibling.value === fence) depth += 1;
+      const isOpen = sibling.type === 'mopen' && sibling.value === plainOpen;
+      if (sibling.type === 'mclose' && sibling.value === plainClose) depth += 1;
       else if (isOpen && depth > 0) depth -= 1;
       else if (isOpen) {
         // There is a left sibling that matches: make a leftright

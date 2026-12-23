@@ -301,3 +301,68 @@ test('left parenthesis before a pair of plain parentheses', async ({
 
   expect(latex).toBe(String.raw`\left(1.23(456)+x\right)`);
 });
+
+test('left bracket retyped before a plain right bracket', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = '[1,2]';
+  });
+  await page.locator('#mf-1').press('Home');
+  await page.locator('#mf-1').press('Delete');
+  await page.locator('#mf-1').pressSequentially('[', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left\lbrack1,2\right\rbrack`);
+});
+
+test('right bracket after a plain left bracket', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = '[1,2';
+  });
+  await page.locator('#mf-1').press('End');
+  await page.locator('#mf-1').pressSequentially(']', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left\lbrack1,2\right\rbrack`);
+});
+
+test('right bracket after a pair of plain brackets', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = '[a+[b]';
+  });
+  await page.locator('#mf-1').press('End');
+  await page.locator('#mf-1').pressSequentially(']', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left\lbrack a+[b]\right\rbrack`);
+});
+
+test('left brace before a pair of plain braces', async ({ page }) => {
+  await page.goto('/dist/playwright-test-page/');
+
+  await page.locator('#mf-1').evaluate((mfe: MathfieldElement) => {
+    mfe.value = String.raw`a+\{b\}+c\}`;
+  });
+  await page.locator('#mf-1').press('Home');
+  await page.locator('#mf-1').pressSequentially('{', { delay: 50 });
+
+  const latex = await page
+    .locator('#mf-1')
+    .evaluate((mfe: MathfieldElement) => mfe.value);
+
+  expect(latex).toBe(String.raw`\left\lbrace a+\{b\}+c\right\rbrace`);
+});
