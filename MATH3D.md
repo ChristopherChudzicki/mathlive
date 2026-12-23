@@ -2,8 +2,10 @@
 
 **Short version:** this is [MathLive](https://github.com/arnog/mathlive) plus a
 few small fixes that are not in an upstream release yet, published to npm as
-`@math3d/math-live`. The app installs it under the name `mathlive`
-(`"mathlive": "npm:@math3d/math-live@<version>"`), so no import changes.
+`@math3d/math-live`.
+[math3d-next](https://github.com/ChristopherChudzicki/math3d-next) installs it
+under the name `mathlive` (`"mathlive": "npm:@math3d/math-live@<version>"`), so
+no import changes.
 
 ## Goal
 
@@ -30,6 +32,9 @@ its
   squash-merged. A carried change is one commit, and that commit, cherry-picked
   onto upstream's main branch, is what gets proposed upstream. Two fixes that
   may go upstream separately need two pull requests.
+- **Write the commit message when squashing.** GitHub fills it with every commit
+  message on the branch and adds `(#<n>)` to the title, which upstream would
+  read as one of its own numbers.
 - **No `CHANGELOG.md` edits.** An entry is written when a change is proposed
   upstream. This fork's changelog is its commit list.
 - **A new upstream release means a rebase.** Rebase `math3d` onto the new
@@ -109,12 +114,13 @@ git tag v<version> && git push <this repository> v<version>
 Not built. Each needs the same test: is there a small change upstream could
 merge?
 
-- A closer typed at the end of a fraction or script inside a fence does not
-  close the fence (upstream issue 3178; the app works around it in
-  `packages/app/src/ui/MathLive/closers.ts`).
+- Inside a `[` fence, a closer typed at the end of a fraction or script goes to
+  the wrong place: `[1/2]` leaves a stray `]`, and the `)` of `[(1/2)` closes
+  the `[`. `(1/2)` and `(x^2)` close correctly (upstream issue 3178; math3d-next
+  works around it in `packages/app/src/ui/MathLive/closers.ts`).
 - Options set as properties are lost when a `<math-field>` moves in the DOM.
-- `x^(0.5(a))+1` leaves the `+1` in the exponent.
 - Backspace inside a function's script removes the whole function.
-- Deleting and retyping one bar of `|x|` gives `\left|x|\right|`.
+- With `|x|` set as a plain value, deleting and retyping the first bar gives
+  `\left|x|\right|`.
 - Setting `\sin(f(x))` as a value loses the inner `(` (upstream issue 3141;
   upstream pull request 3145 proposes a fix).
