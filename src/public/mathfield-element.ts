@@ -1026,6 +1026,22 @@ export class MathfieldElement extends HTMLElement implements Mathfield {
   /** @internal */
   private static _decimalSeparator: ',' | '.' = '.';
 
+  /**
+   * When `true`, a group of digits in parentheses typed after a decimal
+   * number is a repeating decimal, e.g. `1.23(456)`: the parentheses are
+   * plain delimiters rather than a smart fence (`\left(...\right)`).
+   *
+   * Set it to `false` when a parenthesis after a number is always a product,
+   * e.g. `0.5(3)`.
+   *
+   * This only affects typing when `smartFence` is on. Existing content is
+   * unchanged.
+   *
+   * **Default**: `true`
+   * @category Localization
+   */
+  static repeatingDecimalParentheses = true;
+
   /** The template used to format numbers in scientific notation.
    * The template should include the placeholders `#1` and `#2`, which will
    * be replaced by the significand and exponent, respectively.
