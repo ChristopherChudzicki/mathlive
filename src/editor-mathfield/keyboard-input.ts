@@ -1076,7 +1076,7 @@ function insertSmartFence(model: _Model, key: string, style?: Style): boolean {
     //
     if (!(parent instanceof LeftRightAtom)) {
       // Skip the pairs of plain delimiters on the way, e.g. `(b)` in `a(b)c)`
-      let sibling = atom;
+      let sibling = atom.rightSibling;
       let depth = 0;
       while (sibling) {
         if (sibling.type === 'mopen' && sibling.value === plainOpen) depth += 1;
