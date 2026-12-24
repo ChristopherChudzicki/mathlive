@@ -65,6 +65,17 @@ jobs:
           console.log(version);
           appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`);
           EOF
+      - name: Check the version is not tagged yet
+        # npm reviews a new version before the registry lists it, so the version
+        # computed above can be one that is already published and tagged.
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          tag=$(git ls-remote --tags origin "refs/tags/v$VERSION")
+          if [ -n "$tag" ]; then
+            echo "::error::v$VERSION is tagged, so npm has accepted it, but the registry does not list it. Run this again once npmjs.com shows it as published."
+            exit 1
+          fi
       - name: Set the package fields
         # The build stamps `version` into its output and copies these fields into
         # `dist/package.json`. npm requires `repository.url` to be this repository.
