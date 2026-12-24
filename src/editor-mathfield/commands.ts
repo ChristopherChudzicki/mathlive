@@ -2,9 +2,9 @@ import { register as registerCommand } from '../editor/commands';
 import type { _Mathfield } from './mathfield-private';
 import { onInput } from './keyboard-input';
 import { toggleKeystrokeCaption } from './keystroke-caption';
-import { requestUpdate } from './render';
 import { ParseMode } from '../public/core-types';
 import { updateAutocomplete } from './autocomplete';
+import { ModeEditor } from './mode-editor';
 
 // Commands that don't change content
 registerCommand({
@@ -194,26 +194,9 @@ registerCommand(
       navigator.clipboard
         .readText()
         .then((text) => {
-          if (
-            text &&
-            mathfield.model.contentWillChange({
-              inputType: 'insertFromPaste',
-              data: text,
-            })
-          ) {
-            mathfield.stopCoalescingUndo();
-            mathfield.stopRecording();
-            if (mathfield.insert(text, { mode: mathfield.model.mode })) {
-              updateAutocomplete(mathfield);
-              mathfield.startRecording();
-              mathfield.snapshot('paste');
-              mathfield.model.contentDidChange({
-                inputType: 'insertFromPaste',
-              });
-              requestUpdate(mathfield);
-            }
-          } else mathfield.model.announce('plonk');
-          mathfield.startRecording();
+          if (text && ModeEditor.onPaste(mathfield.model.mode, mathfield, text))
+            updateAutocomplete(mathfield);
+          else mathfield.model.announce('plonk');
         })
         .catch(() => {
           // Clipboard API not available (e.g., in sandboxed iframe without
