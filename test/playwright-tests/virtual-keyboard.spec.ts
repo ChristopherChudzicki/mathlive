@@ -243,3 +243,61 @@ test('Switch layer by shift', async ({ page }) => {
     .evaluate((mfe: MathfieldElement) => mfe.value);
   expect(latex).toBe('Aa');
 });
+
+test.describe('when the clock and `Math.random()` repeat', () => {
+  const visibleKey = (page: Page, value: string) =>
+    page.locator(`.MLK__layer.is-visible [data-keycap-value="${value}"]`);
+
+  const latex = (page: Page) =>
+    page.locator('#mf-1').evaluate((mfe: MathfieldElement) => mfe.value);
+
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      Math.random = () => 0.5;
+      Date.now = () => 0;
+    });
+    await page.goto('/dist/playwright-test-page/');
+  });
+
+  test('each key inserts its own content', async ({ page }) => {
+    await page.evaluate(() => {
+      window.mathVirtualKeyboard.layouts = [{ rows: [['a', 'b']] }];
+    });
+    await page.locator('.ML__virtual-keyboard-toggle').nth(0).click();
+
+    await visibleKey(page, 'a').click();
+    await visibleKey(page, 'b').click();
+
+    expect(await latex(page)).toBe('ab');
+  });
+
+  test('each variant inserts its own content', async ({ page }) => {
+    await page.evaluate(() => {
+      window.mathVirtualKeyboard.layouts = [
+        { rows: [[{ latex: 'a', variants: ['b', 'c'] }]] },
+      ];
+    });
+    await page.locator('.ML__virtual-keyboard-toggle').nth(0).click();
+
+    await visibleKey(page, 'a').hover();
+    await page.mouse.down();
+    await page.locator('.MLK__variant-panel.is-visible .item').first().hover();
+    await page.mouse.up();
+
+    await expect.poll(() => latex(page)).toBe('b');
+  });
+
+  test('each tab opens its own layer', async ({ page }) => {
+    await page.evaluate(() => {
+      window.mathVirtualKeyboard.layouts = [
+        { label: 'first', rows: [['a']] },
+        { label: 'second', rows: [['b']] },
+      ];
+    });
+    await page.locator('.ML__virtual-keyboard-toggle').nth(0).click();
+
+    await page.getByRole('toolbar').getByText('second').click();
+
+    await expect(visibleKey(page, 'b')).toBeVisible();
+  });
+});

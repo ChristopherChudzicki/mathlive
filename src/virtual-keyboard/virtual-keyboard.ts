@@ -28,6 +28,7 @@ import { LAYOUTS } from './data';
 import {
   makeKeyboardElement,
   makeEditToolbar,
+  makeUniqueID,
   releaseStylesheets,
   normalizeLayout,
   renderKeycap,
@@ -107,11 +108,7 @@ export class VirtualKeyboard implements VirtualKeyboardInterface, EventTarget {
   }
 
   registerKeycap(keycap: Partial<VirtualKeyboardKeycap>): string {
-    const id =
-      'ML__k' +
-      Date.now().toString(36).slice(-2) +
-      Math.floor(Math.random() * 0x186a0).toString(36);
-
+    const id = makeUniqueID('ML__k');
     this.keycapRegistry[id] = keycap;
     return id;
   }

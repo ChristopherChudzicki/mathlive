@@ -1,6 +1,7 @@
 import { Scrim } from '../ui/utils/scrim';
 import {
   executeKeycapCommand,
+  makeUniqueID,
   normalizeKeycap,
   parentKeycap,
   renderKeycap,
@@ -172,9 +173,7 @@ export function showVariantsPanel(
 
   for (const variant of getVariants(variantDef)) {
     const keycap = normalizeKeycap(variant);
-    const id =
-      Date.now().toString(36).slice(-2) +
-      Math.floor(Math.random() * 0x186a0).toString(36);
+    const id = makeUniqueID('ML__variant_');
     variants[id] = keycap;
     const [keycapMarkup, keycapCls] = renderKeycap(keycap);
     markup += `<div id=${id} class="item ${keycapCls}">${keycapMarkup}</div>`;
