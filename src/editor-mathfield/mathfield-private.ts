@@ -2160,7 +2160,7 @@ If you are using Vue, this may be because you are using the runtime-only build o
           token,
           this.options.macros as NormalizedMacroDictionary
         ),
-      atomIdsSettings: { seed: 'random', groupNumbers: false },
+      atomIdsSettings: { groupNumbers: false },
     };
   }
 }

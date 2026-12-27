@@ -182,7 +182,6 @@ export interface ContextInterface {
   atomIdsSettings?: {
     overrideID?: string;
     groupNumbers: boolean;
-    seed: 'random' | number;
   };
   renderPlaceholder?: ((context: Context) => BoxInterface) | undefined;
   readonly smartFence: boolean;
