@@ -57,8 +57,13 @@ export class ModeEditor {
 
     const { model } = mathfield;
     const { silenceNotifications } = model;
+    const state = model.getState();
     try {
       return ModeEditor._modes[mode].onPaste(mathfield, data);
+    } catch (e) {
+      // The selection is deleted before the text is parsed.
+      model.setState(state);
+      throw e;
     } finally {
       // Text that cannot be parsed throws after these have been turned off.
       model.silenceNotifications = silenceNotifications;

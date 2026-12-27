@@ -97,7 +97,13 @@ const pasteText = (page: Page, text: string) =>
     const clipboardData = new DataTransfer();
     clipboardData.setData('text/plain', text);
     mf.shadowRoot!.querySelector('[part=keyboard-sink]')!.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData, cancelable: true })
+      new ClipboardEvent('paste', {
+        clipboardData,
+        cancelable: true,
+        // Firefox ignores `clipboardData` and reads these two.
+        data: text,
+        dataType: 'text/plain',
+      } as ClipboardEventInit)
     );
   }, text);
 
@@ -109,18 +115,14 @@ const undo = (page: Page) =>
 const lastInputValue = (page: Page) =>
   page.evaluate(() => window.lastInputValue);
 
-test('a paste that throws leaves `input` events and undo working', async ({
+test('a paste that throws keeps the content, `input` events and undo', async ({
   page,
-  browserName,
 }) => {
-  test.skip(
-    browserName === 'firefox',
-    'Firefox ignores the data of a `paste` event made by a script'
-  );
   await openWithSelection(page);
 
-  // The paste removes the selection before it throws: a limit, not a goal.
   await pasteText(page, TOO_LONG);
+  expect(await value(page)).toBe('[1,2,3]');
+
   await page.locator('#mf-1').press('4');
   await expect.poll(() => lastInputValue(page)).toBe('4');
 
