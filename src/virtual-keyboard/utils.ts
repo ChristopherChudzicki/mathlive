@@ -108,6 +108,21 @@ function getKeycapValue(keycap: Partial<VirtualKeyboardKeycap>): string | null {
   return value ?? null;
 }
 
+// Counting from the clock, not zero: a layer keeps its ID, so a layout saved
+// from an earlier page would hold the IDs that a count from zero gives again.
+let gLastID = Date.now();
+
+/**
+ * Return an ID that no other key, variant or layer has.
+ *
+ * The count doesn't restart when the keyboard is rebuilt: a key held down at
+ * that moment could open the variants of a different key.
+ */
+export function makeUniqueID(prefix: string): string {
+  gLastID += 1;
+  return prefix + gLastID.toString(36);
+}
+
 function normalizeLayer(
   layer: string | VirtualKeyboardLayer | (string | VirtualKeyboardLayer)[]
 ): NormalizedVirtualKeyboardLayer[] {
@@ -118,10 +133,7 @@ function normalizeLayer(
   if ('rows' in result && Array.isArray(result.rows))
     result.rows = result.rows.map((row) => row.map((x) => normalizeKeycap(x)));
 
-  result.id ??=
-    'ML__layer_' +
-    Date.now().toString(36).slice(-2) +
-    Math.floor(Math.random() * 0x186a0).toString(36);
+  result.id ??= makeUniqueID('ML__layer_');
 
   return [result] as NormalizedVirtualKeyboardLayer[];
 }
