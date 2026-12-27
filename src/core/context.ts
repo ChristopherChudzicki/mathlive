@@ -28,9 +28,6 @@ type AtomIdsSettings = {
   // digits. This is used by read aloud to properly pronounce
   // (and highlight) numbers in expressions.
   groupNumbers: boolean;
-  // **seed** A number to generate a specific range of IDs or the string
-  // "random" to generate an ID that no other atom has.
-  seed: 'random' | number;
 };
 
 // Must not restart: an atom keeps its ID between renders, so a new atom would
@@ -212,14 +209,8 @@ export class Context implements ContextInterface {
 
     if (this.atomIdsSettings.overrideID) return this.atomIdsSettings.overrideID;
 
-    if (typeof this.atomIdsSettings.seed !== 'number') {
-      gLastAtomID += 1;
-      return gLastAtomID.toString(36);
-    }
-
-    const result = this.atomIdsSettings.seed.toString(36);
-    this.atomIdsSettings.seed += 1;
-    return result;
+    gLastAtomID += 1;
+    return gLastAtomID.toString(36);
   }
 
   // Scale a value, in em, to account for the fontsize and mathstyle
