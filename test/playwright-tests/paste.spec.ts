@@ -130,6 +130,30 @@ test('a paste that throws keeps the content, `input` events and undo', async ({
   expect(await value(page)).toBe('[1,2,3]');
 });
 
+test('a click after a paste that throws puts the caret where it lands', async ({
+  page,
+}) => {
+  await openWithSelection(page);
+  const nextFrame = () =>
+    page.evaluate(() => new Promise(requestAnimationFrame));
+
+  // The right half of the `2`, whose offset is 4.
+  await nextFrame();
+  const [x, y] = await page
+    .locator('#mf-1')
+    .evaluate((mf: MathfieldElement) => {
+      const { left, width, top, height } = mf.getElementInfo(4)!.bounds!;
+      return [left + width * 0.75, top + height / 2];
+    });
+
+  await pasteText(page, TOO_LONG);
+  await nextFrame();
+  await page.mouse.click(x, y);
+  expect(
+    await page.locator('#mf-1').evaluate((mf: MathfieldElement) => mf.position)
+  ).toBe(4);
+});
+
 test('an insertion that throws leaves `input` events working', async ({
   page,
 }) => {
