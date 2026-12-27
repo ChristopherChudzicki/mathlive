@@ -29,9 +29,14 @@ type AtomIdsSettings = {
   // (and highlight) numbers in expressions.
   groupNumbers: boolean;
   // **seed** A number to generate a specific range of IDs or the string
-  // "random" to generate a random number.
+  // "random" to generate an ID that no other atom has.
   seed: 'random' | number;
 };
+
+// Must not restart: an atom keeps its ID between renders, so a new atom would
+// get the ID of an older one. A count in `atomIdsSettings` would repeat too,
+// because each context has its own copy.
+let gLastAtomID = 0;
 
 /**
  * The `Context` represents the rendering context of the current rendering
@@ -208,9 +213,8 @@ export class Context implements ContextInterface {
     if (this.atomIdsSettings.overrideID) return this.atomIdsSettings.overrideID;
 
     if (typeof this.atomIdsSettings.seed !== 'number') {
-      return `${Date.now().toString(36).slice(-2)}${Math.floor(
-        Math.random() * 0x186a0
-      ).toString(36)}`;
+      gLastAtomID += 1;
+      return gLastAtomID.toString(36);
     }
 
     const result = this.atomIdsSettings.seed.toString(36);
