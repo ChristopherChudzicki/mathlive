@@ -108,6 +108,17 @@ function getKeycapValue(keycap: Partial<VirtualKeyboardKeycap>): string | null {
   return value ?? null;
 }
 
+// Counting from the clock, not zero: `normalizeLayer()` writes the ID into the
+// caller's layer, so a layout saved from an earlier page can hold an ID that a
+// count from zero gives again, and its tab would then open the other layer.
+let gLastID = Date.now();
+
+/** Return an ID that no other variant or layer has. */
+export function makeUniqueID(prefix: string): string {
+  gLastID += 1;
+  return prefix + gLastID.toString(36);
+}
+
 function normalizeLayer(
   layer: string | VirtualKeyboardLayer | (string | VirtualKeyboardLayer)[]
 ): NormalizedVirtualKeyboardLayer[] {
@@ -118,10 +129,7 @@ function normalizeLayer(
   if ('rows' in result && Array.isArray(result.rows))
     result.rows = result.rows.map((row) => row.map((x) => normalizeKeycap(x)));
 
-  result.id ??=
-    'ML__layer_' +
-    Date.now().toString(36).slice(-2) +
-    Math.floor(Math.random() * 0x186a0).toString(36);
+  result.id ??= makeUniqueID('ML__layer_');
 
   return [result] as NormalizedVirtualKeyboardLayer[];
 }
