@@ -1703,6 +1703,12 @@ If you are using Vue, this may be because you are using the runtime-only build o
     );
   }
 
+  restoreState(state: ModelState): void {
+    this.model.setState(state);
+    // The restored atoms have new ids, and a click finds an atom by the id drawn.
+    requestUpdate(this);
+  }
+
   resetUndo(): void {
     this.undoManager?.reset();
   }

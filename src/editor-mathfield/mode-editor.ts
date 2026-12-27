@@ -55,7 +55,20 @@ export class ModeEditor {
     });
     if (!mathfield.host?.dispatchEvent(redispatchedEvent)) return false;
 
-    return ModeEditor._modes[mode].onPaste(mathfield, data);
+    const { model } = mathfield;
+    const { silenceNotifications } = model;
+    const state = model.getState();
+    try {
+      return ModeEditor._modes[mode].onPaste(mathfield, data);
+    } catch (e) {
+      // The selection is deleted before the text is parsed.
+      mathfield.restoreState(state);
+      throw e;
+    } finally {
+      // Text that cannot be parsed throws after these have been turned off.
+      model.silenceNotifications = silenceNotifications;
+      mathfield.startRecording();
+    }
   }
 
   /** Call this method from a menu */
@@ -185,7 +198,13 @@ export class ModeEditor {
   ): boolean {
     const mode =
       options.mode === 'auto' ? model.mode : (options.mode ?? model.mode);
-    return ModeEditor._modes[mode].insert(model, text, options);
+    const { silenceNotifications } = model;
+    try {
+      return ModeEditor._modes[mode].insert(model, text, options);
+    } finally {
+      // Text that cannot be parsed throws while notifications are silenced.
+      model.silenceNotifications = silenceNotifications;
+    }
   }
 
   onPaste(
