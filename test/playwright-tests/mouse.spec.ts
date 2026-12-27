@@ -81,3 +81,23 @@ test('context menu select all and cut', async ({ page, browserName }) => {
       .evaluate((mfe: MathfieldElement) => mfe.value.trim())
   ).toBe('x+y=30');
 });
+
+test('a click puts the caret where it lands when the clock and `Math.random()` repeat', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.5;
+    Date.now = () => 0;
+  });
+  await page.goto('/dist/playwright-test-page/');
+
+  const mathfield = page.locator('#mf-1');
+  await mathfield.pressSequentially('abcd');
+  await mathfield
+    .getByText('c', { exact: true })
+    .click({ position: { x: 1, y: 5 } });
+
+  expect(
+    await mathfield.evaluate((mfe: MathfieldElement) => mfe.position)
+  ).toBe(2);
+});

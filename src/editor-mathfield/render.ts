@@ -15,7 +15,6 @@ import { Context } from '../core/context';
 import { Atom } from '../core/atom-class';
 import { applyInterBoxSpacing } from '../core/inter-box-spacing';
 import { convertLatexToMarkup } from '../public/mathlive';
-import { hashCode } from '../common/hash-code';
 import { ModeEditor } from './mode-editor';
 
 export function requestUpdate(
@@ -49,16 +48,6 @@ function makeBox(
     from: {
       ...mathfield.context,
       atomIdsSettings: {
-        // Using the hash as a seed for the ID
-        // keeps the IDs the same until the content of the field changes.
-        seed: renderOptions.forHighlighting
-          ? hashCode(
-              Atom.serialize([mathfield.model.root], {
-                expandMacro: false,
-                defaultMode: mathfield.options.defaultMode,
-              })
-            )
-          : 'random',
         // The `groupNumbers` flag indicates that extra boxes should be generated
         // to represent group of atoms, for example, a box to group
         // consecutive digits to represent a number.
