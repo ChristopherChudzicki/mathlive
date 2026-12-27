@@ -115,8 +115,8 @@ let gLastID = Date.now();
 /**
  * Return an ID that no other key, variant or layer has.
  *
- * The count doesn't restart when the keyboard is rebuilt: a key held down at
- * that moment could open the variants of a different key.
+ * The count must not restart when the keyboard is rebuilt. If it did, a key held
+ * down at that moment could open the variants of a different key.
  */
 export function makeUniqueID(prefix: string): string {
   gLastID += 1;
