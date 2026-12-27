@@ -74,6 +74,10 @@ On GitHub: Actions, "Publish to npm", "Run workflow", on `math3d`
   stops after a dry run.
 - If a job fails after the publish, use "Re-run failed jobs". "Re-run all jobs"
   would publish the next `n`.
+- npm reviews a new version before the registry lists it ("Validating" on the
+  package's page). Until then the derived version is the one just published, so
+  the workflow stops when that version's tag exists. Run it again once npm shows
+  the version as published.
 
 ### One-time setup
 
