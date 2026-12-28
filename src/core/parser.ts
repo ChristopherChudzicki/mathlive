@@ -1545,9 +1545,11 @@ export class Parser {
     this.skipFiller();
     if (!this.match('[')) return null;
     let result: Argument | null = null;
-    while (!this.end() && !this.match(']')) {
+    // Not a loop: a token the argument can't hold, such as the `\alpha` of
+    // `\rule[1em\alpha]{1em}{2em}`, would be read again forever.
+    if (!this.end() && !this.match(']')) {
       if (argType === 'string') result = this.scanString();
-      else if (argType === 'value') result = this.scanValue();
+      else if (argType === 'value') result = this.scanArgument('value');
       else if (argType === 'colspec') result = this.scanColspec();
       else if (argType === 'bbox') {
         // The \bbox command takes a very particular argument:
@@ -1581,6 +1583,7 @@ export class Parser {
         result = this.mathlist.concat(this.scan((token) => token === ']'));
         this.endContext();
       }
+      this.skipUntilToken(']');
     }
 
     return result;

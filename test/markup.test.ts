@@ -1,3 +1,4 @@
+import { runInNewContext } from 'vm';
 import {
   convertLatexToMarkup,
   validateLatex,
@@ -128,6 +129,22 @@ describe('RULE AND DIMENSIONS', function () {
   // However, TeX doesn't parse it either...  Actually, TeX doesn't even parse "a2em
   // For TeX, hex digits have to be uppercase. Interestingly, TeX cannot parse
   // '\\rule{\"A EM}{10em}' (the AE confuses it)
+});
+
+describe('OPTIONAL ARGUMENTS', () => {
+  test.each([
+    ['\\rule[{1em}]{1em}{2em}', '\\rule[1em]{1em}{2em}'],
+    ['\\rule[1em\\alpha]{1em}{2em}', '\\rule[1em]{1em}{2em}'],
+    ['\\enclose{box}[{1px}]{x}+y', '\\enclose{box}{x}+y'],
+  ])('%#/ %s renders as %s', (a, b) => {
+    // Jest can't stop a loop that never ends: a timeout in `vm` can.
+    const markup = runInNewContext(
+      'render()',
+      { render: () => convertLatexToMarkup(a) },
+      { timeout: 2000 }
+    );
+    expect(markup).toEqual(convertLatexToMarkup(b));
+  });
 });
 
 describe('BOX', () => {
