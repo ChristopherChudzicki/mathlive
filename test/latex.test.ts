@@ -1,3 +1,4 @@
+import { runInNewContext } from 'vm';
 import {
   convertLatexToMarkup,
   validateLatex,
@@ -70,6 +71,24 @@ describe('CHARACTERS', () => {
     expect(convertLatexToMarkup(x)).toEqual(ref);
   });
 });
+
+describe('NUMBERS', () => {
+  test.each([
+    ['\\char x4A', '\\char"4A'],
+    ['\\char x4A 0', '\\char"4A{}0'],
+    ['\\char"4A\\Delta', '\\char"4A{}\\Delta'],
+    ['\\hspace x', '\\hspace{}'],
+  ])('%#/ %p renders as %p', (a, b) => {
+    // Jest can't stop a loop that never ends: a timeout in `vm` can.
+    const markup = runInNewContext(
+      'render()',
+      { render: () => convertLatexToMarkup(a) },
+      { timeout: 2000 }
+    );
+    expect(markup).toEqual(convertLatexToMarkup(b));
+  });
+});
+
 describe('EXPANSION PRIMITIVES', () => {
   test.each([
     // ['\\obeyspaces =   =', '=\\space\\space\\space='],
