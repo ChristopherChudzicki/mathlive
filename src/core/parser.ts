@@ -350,7 +350,7 @@ export class Parser {
     const token = this.peek();
     // Only a literal: a hex digit pattern also matches the `a` of `\alpha` or
     // `<space>` and, at the end of the stream, the `d` of "undefined".
-    return isLiteral(token) && pattern.test(token!);
+    return token !== undefined && isLiteral(token) && pattern.test(token);
   }
 
   hasInfixCommand(): boolean {
