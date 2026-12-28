@@ -344,10 +344,13 @@ export class Parser {
   }
 
   /**
-   * @return True if the next token matches the specified regular expression pattern.
+   * @return True if the next token is a character that matches the pattern.
    */
   hasPattern(pattern: RegExp): boolean {
-    return pattern.test(this.tokens[this.index]);
+    const token = this.peek();
+    // Only a literal: a hex digit pattern also matches the `a` of `\alpha` or
+    // `<space>` and, at the end of the stream, the `d` of "undefined".
+    return token !== undefined && isLiteral(token) && pattern.test(token);
   }
 
   hasInfixCommand(): boolean {
