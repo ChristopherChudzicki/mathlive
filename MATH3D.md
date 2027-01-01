@@ -2,9 +2,7 @@
 
 **Short version:** this is [MathLive](https://github.com/arnog/mathlive) plus a
 few small fixes that are not in an upstream release yet, published to npm as
-`@math3d/math-live`. [math3d](https://github.com/ChristopherChudzicki/math3d)
-installs it under the name `mathlive`
-(`"mathlive": "npm:@math3d/math-live@<version>"`), so no import changes.
+`@math3d/mathlive` for [math3d](https://github.com/ChristopherChudzicki/math3d).
 
 ## Goal
 
@@ -55,7 +53,8 @@ its
 - Versions are `<upstream version>-math3d.<n>`. `math3d` is on upstream 0.112.1,
   tag `v0.112.1` (commit `02ef9bfc`). The `0.111.4-math3d.<n>` versions are on
   upstream commit `c3f819a5` (the `gitHead` npm records for `mathlive@0.111.4`;
-  upstream has no tag for it).
+  upstream has no tag for it) and are on npm as `@math3d/math-live`, the
+  package's first name.
 
 ## Releasing
 
@@ -98,7 +97,7 @@ The `build` job in `publish.yml` is the reference. On a clean checkout of
 ```bash
 npm ci --ignore-scripts
 node scripts/patch-typedoc.mjs      # the root postinstall; without it the docs step of the build fails
-npm pkg set name=@math3d/math-live version=<version> \
+npm pkg set name=@math3d/mathlive version=<version> \
   description="A fork of MathLive, a web component for math input, with fixes that are not in an upstream release yet" \
   repository.url=git+https://github.com/ChristopherChudzicki/mathlive.git
 npm pkg delete bugs
