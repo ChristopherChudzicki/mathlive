@@ -9,7 +9,7 @@ concurrency:
   group: publish-${{ github.ref }}
   cancel-in-progress: false
 env:
-  PACKAGE_NAME: '@math3d/math-live'
+  PACKAGE_NAME: '@math3d/mathlive'
   NODE_VERSION: 24
 jobs:
   # Runs for every trigger and ends in a dry run; only `publish` and `tag` change anything.
